@@ -73,6 +73,17 @@ rules:
   - verbs:
       - get
       - list
+      - create
+      - update
+      - get
+    apiGroups:
+      - '*'
+    resources:
+      - persistentvolume
+      - persistentvolumes
+  - verbs:
+      - get
+      - list
     apiGroups:
       - '*'
     resources:
@@ -83,14 +94,14 @@ rules:
       - services
       - service
   - verbs:
-      - get
-      - update
-      - patch
-      - delete
+      - '*'
     apiGroups:
-      - ''
+      - '*'
     resources:
       - persistentvolumeclaims
+      - persistentvolumeclaim
+      - persistentvolumes
+      - persistentvolume
   - verbs:
       - update
     apiGroups:
@@ -135,8 +146,13 @@ rules:
     resources:
       - clusterversions
   - verbs:
+      - get
+      - list
+      - watch
       - create
       - delete
+      - update
+      - patch
     apiGroups:
       - networking.k8s.io
     resources:

@@ -16,7 +16,7 @@
 #>
 
 # /*************************************************************************
-# * Copyright © 2024. Cloud Software Group, Inc. All Rights Reserved.
+# * Copyright © 2025. Cloud Software Group, Inc. All Rights Reserved.
 # * This file is subject to the license terms contained
 # * in the license file that is distributed with this file.
 # *************************************************************************/
@@ -45,10 +45,8 @@ $azureArcResourceGroup = "arc-resource-group"
 # [User Input Required] Set parameters for New-AcctServiceAccount/Set-AcctServiceAccount
 $tenantId = "tenantId-guid"
 $applicationId = "applicationId-guid"
-# The client secret of the Entra application is requested at run time below, only when a new
-# service account has to be created. Do not save it in this script.
-$secretExpiryTime = "2027-12-31"      # Expiry date of the client secret, as a quoted yyyy-MM-dd string
-$serviceAccountDisplayName = "Azure Arc service account"
+$applicationSecret = "applicationSecret-guid"
+$secretExpiryTime = 2025-09-09
 $identityProviderType = "AzureAD"
 
 # Assign Service Account with 'AzureArcResourceManagement' Capability to Catalog IdentityPool
@@ -58,8 +56,8 @@ if($identityPool -eq $null) {
 }
 $serviceAccount = Get-AcctServiceAccount
 if ($serviceAccount -eq $null -or $serviceAccount.IdentityProviderIdentifier -ne $tenantId) {
-    $secureString = Read-Host "Enter the client secret of the Entra application $applicationId" -AsSecureString
-    $serviceAccount = New-AcctServiceAccount -DisplayName $serviceAccountDisplayName -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
+    $secureString = ConvertTo-SecureString -String $applicationSecret -AsPlainText -Force
+    $serviceAccount = New-AcctServiceAccount -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
 }
 else {
 	Set-AcctServiceAccount -ServiceAccountUid $serviceAccount.ServiceAccountUid -Capabilities "AzureArcResourceManagement"

@@ -16,7 +16,7 @@
 #>
 
 # /*************************************************************************
-# * Copyright © 2024. Cloud Software Group, Inc. All Rights Reserved.
+# * Copyright © 2025. Cloud Software Group, Inc. All Rights Reserved.
 # * This file is subject to the license terms contained
 # * in the license file that is distributed with this file.
 # *************************************************************************/
@@ -28,11 +28,16 @@ $HostingUnitName         = "MyHostingUnit"
 $ProvisioningSchemeType  = "MCS"
 $MasterImageVM           = "XDHyp:\HostingUnits\MyHostingUnit\MyVM.vm\MySnapshot.snapshot"
 $NetworkMapping          = @{"0"="XDHyp:\HostingUnits\MyHostingUnit\MyNetwork.network"}
-$VMCpuCount              = 1
-$VMemoryMB              = 1024
 $InitialBatchSizeHint    = 1
 $Scope                   = @()
-$CustomProperties        = ""
+$CustomProperties        = @"
+    <CustomProperties xmlns="http://schemas.citrix.com/2014/xd/machinecreation">
+        <StringProperty Name="ContainerPath" Value="/myContainer.storage"/>
+        <StringProperty Name="vCPU" Value="3"/>
+        <StringProperty Name="RAM" Value="6144"/>
+        <StringProperty Name="CPUCores" Value="3"/>    
+    </CustomProperties>
+"@
 $AzureArcSubscription    = 00000000-0000-0000-0000-00000000000
 $AzureArcResourceGroup   = "myResourceGroup"
 $AzureArcRegion          = "myRegion"
@@ -45,10 +50,8 @@ $azureArcResourceGroup = "arc-resource-group"
 # [User Input Required] Set parameters for New-AcctServiceAccount/Set-AcctServiceAccount
 $tenantId = "tenantId-guid"
 $applicationId = "applicationId-guid"
-# The client secret of the Entra application is requested at run time below, only when a new
-# service account has to be created. Do not save it in this script.
-$secretExpiryTime = "2027-12-31"      # Expiry date of the client secret, as a quoted yyyy-MM-dd string
-$serviceAccountDisplayName = "Azure Arc service account"
+$applicationSecret = "applicationSecret-guid"
+$secretExpiryTime = 2025-09-09
 $identityProviderType = "AzureAD"
 
 # Assign Service Account with 'AzureArcResourceManagement' Capability to Catalog IdentityPool
@@ -58,8 +61,8 @@ if($null -eq $identityPool) {
 }
 $serviceAccount = Get-AcctServiceAccount
 if ($null -eq $serviceAccount -or $serviceAccount.IdentityProviderIdentifier -ne $tenantId) {
-    $secureString = Read-Host "Enter the client secret of the Entra application $applicationId" -AsSecureString
-    $serviceAccount = New-AcctServiceAccount -DisplayName $serviceAccountDisplayName -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
+    $secureString = ConvertTo-SecureString -String $applicationSecret -AsPlainText -Force
+    $serviceAccount = New-AcctServiceAccount -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
 }
 else {
 	Set-AcctServiceAccount -ServiceAccountUid $serviceAccount.ServiceAccountUid -Capabilities "AzureArcResourceManagement"
@@ -73,11 +76,9 @@ New-ProvScheme `
     -ProvisioningSchemeName $ProvisioningSchemeName `
     -IdentityPoolName $IdentityPoolName `
     -HostingUnitName $HostingUnitName `
-    -ProvisioningSchemeName $ProvisioningSchemeType `
+    -ProvisioningSchemeType $ProvisioningSchemeType `
     -MasterImageVM $MasterImageVM `
-    -NetworkMapping $NetworkMapping `
-    -VMCpuCount $VMCpuCount `
-    -VMMemoryMB $VMemoryMB `
+    -NetworkMapping $NetworkMapping `    
     -InitialBatchSizeHint $InitialBatchSizeHint `
     -Scope $Scope `
     -CustomProperties $CustomProperties `

@@ -21,5 +21,4 @@ NOTE: Before creating a catalog, ensure the IdentityPool is created using an app
 [Update-ProvScheme-EnableAzureArc.ps1](Update-ProvScheme-EnableAzureArc.ps1) gives a simple example on how to enable Arc Onboarding on an existing catalog.
 [Update-ProvScheme-DisableAzureArc.ps1](Update-ProvScheme-DisableAzureArc.ps1) gives a simple example on how to disable Arc Onboarding on an existing catalog. 
 
-TODO: Update link with MCS Azure Arc Onboarding Documentation page
-Documentation: https://docs.citrix.com/en-us/citrix-daas/install-configure/machine-catalogs-create.html#machine-creation-services-mcs-storage-optimization 
+Documentation: https://docs.citrix.com/en-us/citrix-daas/install-configure/machine-catalogs-create.html#onboard-vms-to-azure-arc

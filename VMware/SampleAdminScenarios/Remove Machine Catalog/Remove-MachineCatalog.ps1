@@ -34,7 +34,7 @@
         -Domain "MyDomain.local" `
         -UserName "MyUserName" `
         -AdminAddress "MyDDC.MyDomain.local" `
-        -PurgeDBOnly:$true
+        -PurgeDBOnly $True
 
     # Delete a ProvScheme with ForgetVM
     .\Remove-MachineCatalog.ps1 `
@@ -42,7 +42,7 @@
         -Domain "MyDomain.local" `
         -UserName "MyUserName" `
         -AdminAddress "MyDDC.MyDomain.local" `
-        -ForgetVM:$true
+        -ForgetVM $True
 #>
 
 # /*************************************************************************

@@ -8,7 +8,7 @@
     1. ConnectionName: The name for the new hosting connection.
     2. ResourceName: The name for the network resource of the hosting connection.
     3. ConnectionType: The type of hosting connection (e.g., "VCenter").
-    4. HypervisorAddress: The https:// address of the hypervisor. Addresses that do not use https:// are rejected.
+    4. HypervisorAddress: The IP address of the hypervisor.
     5. ZoneUid: The UID that corresponds to the Zone in which the hosting connection is associated.
     6. AdminAddress: The primary DDC address.
     7. UserName: Username for hypervisor access.
@@ -106,20 +106,6 @@ Add-PSSnapin citrix*
 
 # Convert the inputs into array formats.
 $HypervisorAddress = @($HypervisorAddress)
-
-if ($HypervisorAddress.Count -eq 0) {
-    throw "Specify at least one https:// address with -HypervisorAddress."
-}
-
-# Reject any hypervisor address that is not https://. Over http:// the XenServer pool credentials of the
-# hosting connection would be sent unencrypted.
-foreach ($address in @($HypervisorAddress)) {
-    $uri = $null
-    if ([string]::IsNullOrEmpty($address) -or -not [System.Uri]::TryCreate($address, [System.UriKind]::Absolute, [ref]$uri) -or $uri.Scheme -ne [System.Uri]::UriSchemeHttps) {
-        throw "HypervisorAddress '$address' must be an https:// URL. Over http:// the XenServer pool credentials would be sent unencrypted."
-    }
-}
-
 $StoragePaths = @($StoragePaths)
 $NetworkPaths = @($NetworkPaths)
 $AvailabilityZonePath = @($AvailabilityZonePath)
@@ -133,7 +119,7 @@ Write-Output "Step 1: Create a Hosting Connection."
 $connectionPath = "XDHyp:\Connections\" + $ConnectionName
 
 # Build the secure password
-$SecurePasswordInput = Read-Host "Please enter the password of $UserName to connect to the hypervisor" -AsSecureString
+$SecurePasswordInput = Read-Host $"Please enter the password of $UserName to connect to the hypervisor" -AsSecureString
 $EncryptedPasswordInput = $SecurePasswordInput | ConvertFrom-SecureString
 $SecurePassword = ConvertTo-SecureString -String $EncryptedPasswordInput
 

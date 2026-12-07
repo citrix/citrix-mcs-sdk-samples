@@ -9,21 +9,18 @@
     vTPM device.
 
     Accepted values for -VtpmProvisionPolicy:
-      - Clean : Create a brand new (blank) vTPM device for the VM. Recommended.
-      - Clone : Clone the vTPM content from the source (machine profile). WARNING: the VM gets the
-                same vTPM content, including the same TPM-protected keys and TPM identity, as every
-                other VM cloned from that source.
+      - Clone : Clone the vTPM content from the source (machine profile).
+      - Clean : Create a brand new (blank) vTPM device for the VM.
       - None  : The default. There is no need to pass it explicitly; omitting the parameter leaves the
                 policy unchanged. Pass None only to reset the VM back to the default behavior.
 
-    Clean and Clone require a machine profile that contains a vTPM, and vCenter 8.0 or later. None
-    requires neither.
+    The vTPM provision policy only takes effect when the machine profile contains a vTPM.
 
     The original version of this script is compatible with Citrix Virtual Apps and Desktops 7 2511.
 .INPUTS
     1. ProvisioningSchemeName: Name of the provisioning scheme the VM belongs to.
     2. VMName: Name of the provisioned virtual machine to update.
-    3. VtpmProvisionPolicy: The new vTPM provision policy (Clean or Clone; or None to reset).
+    3. VtpmProvisionPolicy: The new vTPM provision policy (Clone or Clean; or None to reset).
     4. MachineProfile (optional): Path to a machine profile template, if the VM configuration needs one.
 .OUTPUTS
     N/A

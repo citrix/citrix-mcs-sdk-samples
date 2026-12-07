@@ -40,4 +40,4 @@ Add-PSSnapin citrix*
 # Step 1: Change the Provisioning Scheme MachineProfile #
 #########################################################
 
-Set-ProvScheme -ProvisioningSchemeName $ProvisioningSchemeName -MachineProfile $MachineProfile 
+Set-ProvScheme -ProvisioningSchemeName $ProvisioningSchemeName -MachineProfile $MachineProfile

@@ -34,7 +34,7 @@ The script can be executed with parameters as shown in the example below:
     -Domain "MyDomain.local" `
     -UserName "MyUserName" `
     -AdminAddress "MyDDC.MyDomain.local" `
-    -PurgeDBOnly:$true
+    -PurgeDBOnly $True
 
 # Delete a ProvScheme with ForgetVM
 .\Remove-MachineCatalog.ps1 `
@@ -42,7 +42,7 @@ The script can be executed with parameters as shown in the example below:
     -Domain "MyDomain.local" `
     -UserName "MyUserName" `
     -AdminAddress "MyDDC.MyDomain.local" `
-    -ForgetVM:$true
+    -ForgetVM $True
 ```
 
 Administrators should tailor these parameters to fit their specific environment.

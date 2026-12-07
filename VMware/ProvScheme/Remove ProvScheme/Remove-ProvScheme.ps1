@@ -28,13 +28,13 @@
     .\Remove-ProvScheme.ps1 `
         -ProvisioningSchemeName "MyProvScheme" `
         -AdminAddress "MyDDC.MyDomain.local" `
-        -PurgeDBOnly:$true
+        -PurgeDBOnly $True
 
     # Remove a ProvScheme with ForgetVM
     .\Remove-ProvScheme.ps1 `
         -ProvisioningSchemeName "MyProvScheme" `
         -AdminAddress "MyDDC.MyDomain.local" `
-        -ForgetVM:$true
+        -ForgetVM $True
 #>
 
 # /*************************************************************************

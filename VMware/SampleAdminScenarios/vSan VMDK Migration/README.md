@@ -11,7 +11,6 @@ The objective of these PowerShell scripts is to provide administrators with samp
 ## General prerequisites for running the test scripts
 The scripts contained within this repository leverage Citrix PowerShell cmdlets in conjunction with VMware PowerCLI cmdlets in order to facilitate the conversion of existing virtual machines identity disks with monolithic-flat VMDK format to a stream-optimized VMDK format in a vSAN8 environment. The following prerequisites must be satisfied in order to execute the scripts:
 * Installation of Windows PowerShell version 5.x or higher. It is noteworthy that version 5.x is the default installation on Windows 2016 and 2019 servers.
-* Installation of VMware PowerCLI from a trusted repository, with a pinned version, for example `Install-Module -Name VMware.PowerCLI -RequiredVersion <version> -Scope CurrentUser`. The scripts do not install PowerCLI; they stop with an error if it is missing.
 * Installation of the Remote PowerShell SDK for Citrix Cloud. Refer to the following documentation for further guidance: Refer to the following documentation for further guidance: https://docs.citrix.com/en-us/citrix-virtual-apps-desktops-service/sdk-api.html
 * A virtual machine must be domain joined to the domain associated with the resource location utilized by the test scripts.
 * Sufficient storage capacity on the virtual machine to accommodate the downloading of disks during script execution.
