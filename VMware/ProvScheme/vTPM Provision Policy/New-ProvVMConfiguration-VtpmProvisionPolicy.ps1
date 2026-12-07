@@ -9,17 +9,20 @@
     Note: New-ProvVMConfiguration is an experimental command and part of the image-decouple workflow.
 
     Accepted values for -VtpmProvisionPolicy:
-      - Clone : Clone the vTPM content from the source (machine profile).
-      - Clean : Create a brand new (blank) vTPM device for the VM.
+      - Clean : Create a brand new (blank) vTPM device for the VM. Recommended.
+      - Clone : Clone the vTPM content from the source (machine profile). WARNING: the VM gets the
+                same vTPM content, including the same TPM-protected keys and TPM identity, as every
+                other VM cloned from that source.
       - None  : The default. There is no need to pass it explicitly.
 
-    The vTPM provision policy only takes effect when the machine profile contains a vTPM.
+    Clean and Clone require a machine profile that contains a vTPM, and vCenter 8.0 or later. None
+    requires neither.
 
     The original version of this script is compatible with Citrix Virtual Apps and Desktops 7 2511.
 .INPUTS
     1. ProvisioningSchemeName: Name of the provisioning scheme the VM belongs to.
     2. VMName: Name of the provisioned virtual machine.
-    3. VtpmProvisionPolicy: The vTPM provision policy (Clone or Clean).
+    3. VtpmProvisionPolicy: The vTPM provision policy (Clean or Clone).
     4. MachineProfile (optional): Path to a machine profile template, if the configuration needs one.
 .OUTPUTS
     A New Provisioned VM Configuration Object

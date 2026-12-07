@@ -30,13 +30,13 @@ The script can be executed with parameters as shown in the example below:
 .\Remove-ProvScheme.ps1 `
     -ProvisioningSchemeName "MyProvScheme" `
     -AdminAddress "MyDDC.MyDomain.local" `
-    -PurgeDBOnly $True
+    -PurgeDBOnly:$true
 
 # Remove a ProvScheme with ForgetVM
 .\Remove-ProvScheme.ps1 `
     -ProvisioningSchemeName "MyProvScheme" `
     -AdminAddress "MyDDC.MyDomain.local" `
-    -ForgetVM $True
+    -ForgetVM:$true
 ```
 
 Administrators should tailor these parameters to fit their specific environment.

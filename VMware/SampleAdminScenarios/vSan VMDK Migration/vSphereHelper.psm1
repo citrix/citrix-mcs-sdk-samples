@@ -105,16 +105,24 @@
             #$ExportFolderPath += $VMName + '\'
             # Check and create the folder if not exists
             if (!(test-path -path $ExportFolderPath)) {
-                new-item -path $ExportFolderPath -itemtype directory
+                new-item -path $ExportFolderPath -itemtype directory | Out-Null
             }
+            # The identity disk holds the machine's AD account secret, so only the current user may read
+            # the folder. It is still empty here, so nothing is exposed before the ACL is applied.
+            $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+            $folderSecurity = New-Object System.Security.AccessControl.DirectorySecurity
+            $folderSecurity.SetAccessRuleProtection($true, $false)
+            $folderSecurity.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule(
+                $currentUser, 'FullControl', 'ContainerInherit, ObjectInherit', 'None', 'Allow')))
+            Set-Acl -LiteralPath $ExportFolderPath -AclObject $folderSecurity
             $ExportFolderPath= [System.IO.Path]::Combine($ExportFolderPath + '\')
             Write-Information -InformationAction Continue "Downloading disk to $ExportFolderPath"
             $vm = Get-VM -Name $VMName
             $power_state = $vm.PowerState
             if ($power_state -ne "PoweredOff") {
                 Write-Information -InformationAction Continue "Export VM is only supported on a powered off VM: $VMName"
-                ## invoke power off call
-                PowerOffVM -VMName $VMName
+                ## invoke power off call; Stop-VM's task object would otherwise become part of the return value
+                PowerOffVM -VMName $VMName | Out-Null
                 ## wait for the VM to power off before proceeding else poll until 60 seconds and exit
                 $timer = 0        
                  while ($vm.PowerState -ne "PoweredOff") {
@@ -130,47 +138,70 @@
             $flatIdentityDiskInfo = (Get-HardDisk -VM $VMName -DiskType flat |  Where-Object { $_.FileName -like '*_IdentityDisk.*' -and $_.CapacityGB -le 0.017 })
             if ($null -eq $flatIdentityDiskInfo) {
                 Write-Information -InformationAction Continue "Unable to locate the identity disk created in flat format for VM: $VMName"
-                break
+                # break here would exit the caller's foreach and skip the remaining VMs
+                return $null
             }
             $unitNumber = $flatIdentityDiskInfo.ExtensionData.UnitNumber
             $diskIdentifierInUrl = 'disk-' + $unitNumber
             $lease = Get-View -Id ($vm.ExtensionData.ExportVm())
 
-            while ($lease.State -eq [VMware.Vim.HttpNfcLeaseState]::initializing) {
-                start-sleep 1
-                $lease.UpdateViewData('State')
-            }
-            $lease.UpdateViewData()
-            if ($lease.State -eq [VMware.Vim.HttpNfcLeaseState]::ready) {
-                Write-Information -InformationAction Continue "Lease timeout $($lease.Info.LeaseTimeout)"
-                $bufferSize = 10KB
-                $bytesWritten = 0
-
-                foreach ($device in ($lease.Info.DeviceUrl | Where-Object { $_.Disk -and $_.Url.Contains($diskIdentifierInUrl) })) {
-
-                    # URL escaping may be needed  
-                    Write-Information -InformationAction Continue "Transferring $($device.Url.Split('/')[-1])"
-                    $diskFile = "$($ExportFolderPath)$($VMName)_Identity$($device.Url.Split('/')[-1])"
-                    $url = $device.Url.Replace('*', $vm.VMHost.Name)
-                    $webRequest = [System.Net.WebRequest]::Create($url)
-                    $response = $webRequest.GetResponse()
-                    $responseStream = $response.GetResponseStream()
-                    $fileStream = [System.IO.File]::OpenWrite($diskFile)
-                    $chunk = New-Object byte[] $bufferSize
-                    while (($bytesRead = $responseStream.Read($chunk, 0, $bufferSize))) {
-                        $totalBytesRead += $bytesRead
-                        $fileStream.Write($chunk, 0, $bytesRead)
-                        $fileStream.Flush()
-                    }
-                    $bytesWritten += $fileStream.Length
-                    $FileStream.Close()
-                    $responseStream.Close()
-                    $lease.HttpNfcLeaseProgress([int]($bytesWritten / ($lease.Info.TotalDiskCapacityInKB * 1KB) * 100))
-                    Write-Information -InformationAction Continue "Bytes written $($bytesWritten)"
+            try {
+                while ($lease.State -eq [VMware.Vim.HttpNfcLeaseState]::initializing) {
+                    start-sleep 1
+                    $lease.UpdateViewData('State')
                 }
-                $lease.HttpNfcLeaseProgress(100)
-                $lease.HttpNfcLeaseComplete()
-                Write-Information -InformationAction Continue "Export complete"
+                $lease.UpdateViewData()
+                if ($lease.State -eq [VMware.Vim.HttpNfcLeaseState]::ready) {
+                    Write-Information -InformationAction Continue "Lease timeout $($lease.Info.LeaseTimeout)"
+                    $bufferSize = 10KB
+                    $bytesWritten = 0
+
+                    foreach ($device in ($lease.Info.DeviceUrl | Where-Object { $_.Disk -and $_.Url.Contains($diskIdentifierInUrl) })) {
+
+                        # URL escaping may be needed
+                        Write-Information -InformationAction Continue "Transferring $($device.Url.Split('/')[-1])"
+                        $diskFile = "$($ExportFolderPath)$($VMName)_Identity$($device.Url.Split('/')[-1])"
+                        $url = $device.Url.Replace('*', $vm.VMHost.Name)
+                        $response = $null
+                        $responseStream = $null
+                        $fileStream = $null
+                        try {
+                            $webRequest = [System.Net.WebRequest]::Create($url)
+                            $response = $webRequest.GetResponse()
+                            $responseStream = $response.GetResponseStream()
+                            $fileStream = [System.IO.File]::OpenWrite($diskFile)
+                            $chunk = New-Object byte[] $bufferSize
+                            while (($bytesRead = $responseStream.Read($chunk, 0, $bufferSize))) {
+                                $totalBytesRead += $bytesRead
+                                $fileStream.Write($chunk, 0, $bytesRead)
+                                $fileStream.Flush()
+                            }
+                            $bytesWritten += $fileStream.Length
+                        }
+                        finally {
+                            # An open handle would stop the caller from deleting the partial disk file.
+                            if ($fileStream) { $fileStream.Dispose() }
+                            if ($responseStream) { $responseStream.Dispose() }
+                            if ($response) { $response.Dispose() }
+                        }
+                        $lease.HttpNfcLeaseProgress([int]($bytesWritten / ($lease.Info.TotalDiskCapacityInKB * 1KB) * 100))
+                        Write-Information -InformationAction Continue "Bytes written $($bytesWritten)"
+                    }
+                    $lease.HttpNfcLeaseProgress(100)
+                    $lease.HttpNfcLeaseComplete()
+                    Write-Information -InformationAction Continue "Export complete"
+                }
+            }
+            catch {
+                # An open lease keeps the VM locked for export until vCenter times it out.
+                Write-Information -InformationAction Continue "Export failed, aborting the export lease: $($_.Exception.Message)"
+                try {
+                    $lease.HttpNfcLeaseAbort($null)
+                }
+                catch {
+                    Write-Information -InformationAction Continue "Failed to abort the export lease: $($_.Exception.Message)"
+                }
+                throw
             }
         }
         finally {

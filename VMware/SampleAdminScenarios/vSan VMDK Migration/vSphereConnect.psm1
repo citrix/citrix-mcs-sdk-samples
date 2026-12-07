@@ -36,33 +36,34 @@ $global:VMwareSessionId = $null
         )
 
         # setup environment
-        # Import the VMware PowerCLI module by calling InstallVMwarePowerCLI
-        if(InstallVMwarePowerCLI)
+        # Check that VMware PowerCLI is installed and import it by calling ImportVMwarePowerCLI
+        if(ImportVMwarePowerCLI)
             {
 			    Write-Information "VMware PowerCLI module is installed" -InformationAction Continue
 		    }
 		else {
-			    Write-Information "Error installing VMware PowerCLI module" -InformationAction Continue
-			    throw
+			    throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
 		}
         try {
       
             # Connect to vSphere
             $formattedHypervisorAdd = $ServerAddress.replace("https://", "").replace("http://", "")
             $creds = new-object -TypeName System.Management.Automation.PSCredential -ArgumentList $UserName, $Password
+            # Session scope overrides any User/AllUsers setting; -Force on either connection below would bypass it.
+            Set-PowerCLIConfiguration -Scope Session -InvalidCertificateAction Fail -Confirm:$false | Out-Null
             Write-Information   "Connecting to VIServer: $formattedHypervisorAdd" -InformationAction Continue
 
             if ($null -eq $global:VMwareSessionId) {
                 Write-Information "Connecting to VIServer: '$formattedHypervisorAdd', new connection" -InformationAction Continue
-                 $vmwarecon = Connect-VIServer $formattedHypervisorAdd  -Credential $creds -Force
+                 $vmwarecon = Connect-VIServer $formattedHypervisorAdd  -Credential $creds
             }
             else {
-                Write-Information "Connecting to VIServer: '$formattedHypervisorAdd', reusing existing session $($global:VMwareSessionId)" -InformationAction Continue
-                $vmwarecon = Connect-VIServer -Server $formattedHypervisorAdd -Credential $creds -Force -Session $global:VMwareSessionId
+                Write-Information "Connecting to VIServer: '$formattedHypervisorAdd', reusing existing session" -InformationAction Continue
+                $vmwarecon = Connect-VIServer -Server $formattedHypervisorAdd -Credential $creds -Session $global:VMwareSessionId
             }
 
             $global:VMwareSessionId = $vmwarecon.SessionId
-            Write-Information "Connected to VIServer: '$formattedHypervisorAdd', Session: $($global:VMwareSessionId)" -InformationAction Continue
+            Write-Information "Connected to VIServer: '$formattedHypervisorAdd'" -InformationAction Continue
         }
         catch {
             Write-Information "Error returned while connecting, error: $($_.Exception.Message)" -InformationAction Continue
@@ -87,6 +88,11 @@ $global:VMwareSessionId = $null
                     [Parameter(Mandatory = $true)]
                     [string] $ServerAddress
             )
+        # Nothing to disconnect if PowerCLI was never loaded, for example when the caller stopped
+        # because PowerCLI is not installed. Returning here keeps that caller's error message.
+        if (-not (Get-Command -Name Disconnect-VIServer -ErrorAction SilentlyContinue)) {
+            return
+        }
         # Disconnect from vSphere
         $formattedHypervisorAdd = $ServerAddress.replace("https://", "").replace("http://", "")
 	    Write-Information "Disconnecting from VIServer: '$formattedHypervisorAdd'" -InformationAction Continue
@@ -96,12 +102,14 @@ $global:VMwareSessionId = $null
     }
 
 
-# install VMware powerCLI if not already installed
-    function InstallVMwarePowerCLI() {
+# Check that VMware PowerCLI is installed. The sample does not install it: install a verified
+# version yourself before running the sample, before any vCenter or Citrix Cloud credential is entered.
+    function ImportVMwarePowerCLI() {
 	    if (-not (Get-Module -Name "VMware.PowerCLI" -ListAvailable)) {
-		    Write-Information "Installing VMware PowerCLI"  -InformationAction Continue
-            Install-Module -Name PowerShellGet -Force -AllowClobber -SkipPublisherCheck
-		    Install-Module -Name VMware.PowerCLI -Scope CurrentUser -Force -AllowClobber
+		    Write-Error ("VMware PowerCLI is not installed. Install it from a trusted repository before running this sample, " +
+		        "for example: Install-Module -Name VMware.PowerCLI -RequiredVersion <version> -Scope CurrentUser. " +
+		        "See the prerequisites in README.md.") -ErrorAction Continue
+		    return $false
 	    }
         else {
 		    Write-Information  "VMware PowerCLI is already installed"  -InformationAction Continue

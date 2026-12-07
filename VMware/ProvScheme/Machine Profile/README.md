@@ -52,7 +52,6 @@ $machineProfile = "XDHyp:\HostingUnits\demo-hostingunit\demo-machineprofile-temp
 
 ### Create Provisioning scheme
 When using New-ProvScheme, specify the `MachineProfile` parameter:
-
 ```powershell
 New-ProvScheme `
     -ProvisioningSchemeName "MyMachineCatalog" `
@@ -71,8 +70,6 @@ Set-ProvScheme -ProvisioningSchemeName $provisioningSchemeName -MachineProfile $
 
 1. [Creation of a Machine Catalog with Machine Profile](Create-ProvScheme-MachineProfile.ps1)
 2. [Update a Machine Catalog with Machine Profile](Set-ProvScheme-MachineProfile.ps1)
-
-
 
 ## 4. Reference Documents
 

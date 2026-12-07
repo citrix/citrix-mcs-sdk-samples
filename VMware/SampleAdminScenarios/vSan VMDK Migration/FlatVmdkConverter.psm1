@@ -54,6 +54,11 @@ Import-Module .\vSphereHelper.psm1
                 [Parameter(Mandatory = $false)]
                 [bool] $ForceRemoveFlatIdentity = $false
             ) 
+            # Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+            # before the try block, so the cleanup in finally cannot replace this error.
+            if (-not (ImportVMwarePowerCLI)) {
+                throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+            }
             try {
 
                 Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
@@ -184,7 +189,10 @@ Import-Module .\vSphereHelper.psm1
             [bool] $ForceRemoveFlatIdentity = $false
         )
         $psDriveName = 'ds2'
-        $fileMgr=Get-View FileManager        
+        $fileMgr=Get-View FileManager
+        # Unset variables resolve from the caller's scope, so the finally block must not see a stale value.
+        $exportFolderPath = $null
+        $streamOptimizedDiskName = $null
         try {
             Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
            
@@ -209,8 +217,9 @@ Import-Module .\vSphereHelper.psm1
                 return $false
             }
             
-            # temp folder path from env and append VM name to folder path
-            $exportFolderPath = [System.IO.Path]::Combine($env:TEMP, $VMName)
+            # A folder unique to this run, so cleanup only deletes what this run created and the upload
+            # never picks up files left by an earlier run.
+            $exportFolderPath = [System.IO.Path]::Combine($env:TEMP, "$($VMName)_$([guid]::NewGuid().ToString('N'))")
            
             # Download disk in stream optimized format to the temp folder path i:e C:\Users\<user>\AppData\Local\Temp
             $streamOptimizedDiskName = DownloadIdentityDisk -VMName $VMName -ExportFolderPath $exportFolderPath
@@ -279,10 +288,10 @@ Import-Module .\vSphereHelper.psm1
             return $true
         }
         finally {
-            # if $streamOptimizedDiskName is not null remove item from $exportFolderPath
-            if ($streamOptimizedDiskName) {
+            # A failed or partial download still leaves the VM's identity disk in the folder.
+            if ($exportFolderPath -and (Test-Path -LiteralPath $exportFolderPath)) {
                 Write-Information -InformationAction Continue "Removing $exportFolderPath"
-                Remove-Item -Path $exportFolderPath -Force -Recurse
+                Remove-Item -LiteralPath $exportFolderPath -Force -Recurse
 			}
             # Remove-PSDrive -Name ds2
             if(Get-PSDrive -Name $psDriveName -ErrorAction SilentlyContinue){
@@ -334,6 +343,11 @@ Import-Module .\vSphereHelper.psm1
         [string] $vCenterServerAddress
 
 		) 
+		# Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+		# before the try block, so the cleanup in finally cannot replace this error.
+		if (-not (ImportVMwarePowerCLI)) {
+			throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+		}
 		try {
 			Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
 			if ( $cloudCustomerId ) {
@@ -454,6 +468,11 @@ Import-Module .\vSphereHelper.psm1
 						[string] $vCenterServerAddress
 					)
 
+                # Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+                # before the try block, so the cleanup in finally cannot replace this error.
+                if (-not (ImportVMwarePowerCLI)) {
+                    throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+                }
                 try {
 			            Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
 
