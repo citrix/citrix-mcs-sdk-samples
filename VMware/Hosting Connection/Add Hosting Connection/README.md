@@ -82,7 +82,7 @@ The parameters for New-Item are described below.
     Defines the custom properties of hosting connection specific to the target hosting infrastructure.
 
     3. HypervisorAddress
-    The IP address of the target hypervisor, e.g., @("http://xxx.xxx.xxx.xxx").
+    The https:// address of the target hypervisor, e.g., @("https://xxx.xxx.xxx.xxx"). The script rejects any address that does not use https://.
 
     4. Metadata
     Associates metadata with the hosting connection, e.g., @{"Citrix_Orchestration_Hypervisor_Secret_Allow_Edit"="false"}.

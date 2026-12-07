@@ -54,6 +54,11 @@ Import-Module .\vSphereHelper.psm1
                 [Parameter(Mandatory = $false)]
                 [bool] $ForceRemoveFlatIdentity = $false
             ) 
+            # Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+            # before the try block, so the cleanup in finally cannot replace this error.
+            if (-not (ImportVMwarePowerCLI)) {
+                throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+            }
             try {
 
                 Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
@@ -334,6 +339,11 @@ Import-Module .\vSphereHelper.psm1
         [string] $vCenterServerAddress
 
 		) 
+		# Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+		# before the try block, so the cleanup in finally cannot replace this error.
+		if (-not (ImportVMwarePowerCLI)) {
+			throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+		}
 		try {
 			Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
 			if ( $cloudCustomerId ) {
@@ -454,6 +464,11 @@ Import-Module .\vSphereHelper.psm1
 						[string] $vCenterServerAddress
 					)
 
+                # Check for VMware PowerCLI before any Citrix Cloud or vCenter credential is requested. This runs
+                # before the try block, so the cleanup in finally cannot replace this error.
+                if (-not (ImportVMwarePowerCLI)) {
+                    throw "VMware PowerCLI is not installed. See the prerequisites in README.md before running this sample."
+                }
                 try {
 			            Write-Information -InformationAction Continue "$($MyInvocation.InvocationName) - Enter"
 

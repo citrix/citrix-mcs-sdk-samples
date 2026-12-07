@@ -14,3 +14,4 @@ The **SampleAdminScenarios** folder offers a **comprehensive cmdlet sets** for e
 
 * [Add a Machine Catalog](./Add%20Machine%20Catalog/README.md)
 * [Remove a Machine Catalog](./Remove%20Machine%20Catalog/README.md)
+* [Secure Boot 2023 Certificate](./Secure%20Boot%202023%20Certificate/README.md)
