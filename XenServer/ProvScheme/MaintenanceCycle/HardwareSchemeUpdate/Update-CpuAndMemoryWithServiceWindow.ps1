@@ -82,12 +82,16 @@ Write-Host "  Machine Profile: $($currentScheme.MachineProfile)"
 # Step 2 - Create a new provisioning scheme version with updated CPU and memory
 # ============================================================================
 
-New-ProvSchemeVersion `
+$versionResult = New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount $newCpuCount `
     -MemoryInMB $newMemoryMB
 
-# Verify the version was created (e.g. version 2)
+# Use the version this call created in every step below
+$newVersion = $versionResult.ProvisioningSchemeVersionCreated
+Write-Host "New scheme version: $newVersion"
+
+# Verify the version was created
 Get-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName |
     Select-Object ProvisioningSchemeName, Version, State |
@@ -107,14 +111,14 @@ Get-ProvSchemeVersion `
 # A-1. Apply the new configuration to new VMs only so that newly provisioned
 #      VMs use the updated CPU/memory.
 New-ProvSchemeHardwareUpdate -NewVMs @serviceWindowParams `
-    -ProvisioningSchemeVersion 2
+    -ProvisioningSchemeVersion $newVersion
 
 # A-2. Test on a single VM before rolling out to the full catalog.
 #      Replace the filter below with your VM name.
 $testVM = Get-BrokerMachine -DNSName "your-vm-name.domain.local"
 
 New-ProvVmHardwareUpdate @serviceWindowParams `
-    -ProvisioningSchemeVersion 2 `
+    -ProvisioningSchemeVersion $newVersion `
     -ADAccountSid $($testVM.SID)
 
 # A-3. (Optional) Canary rollout - apply to a small batch of VMs before the
@@ -129,7 +133,7 @@ foreach ($vmName in $vmList) {
     $vm = Get-BrokerMachine -DNSName "$vmName.domain.local"
     Write-Host "Applying to VM: $($vm.MachineName)  SID: $($vm.SID)"
     New-ProvVmHardwareUpdate @serviceWindowParams `
-        -ProvisioningSchemeVersion 2 `
+        -ProvisioningSchemeVersion $newVersion `
         -ADAccountSid $($vm.SID)
 }
 #>
@@ -142,7 +146,7 @@ foreach ($vmName in $vmList) {
 $serviceWindowParams.ScheduledStartTimeInUTC = [datetime]::UtcNow.Date.AddDays(7).AddHours(2)
 
 New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
-    -ProvisioningSchemeVersion 2
+    -ProvisioningSchemeVersion $newVersion
 #>
 
 # ---- Option B: Apply to all VMs directly -------------------------------------
@@ -153,7 +157,7 @@ New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
     $serviceWindowParams.ScheduledStartTimeInUTC = [datetime]::UtcNow.Date.AddDays(7).AddHours(2)
 
     New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
-        -ProvisioningSchemeVersion 2
+        -ProvisioningSchemeVersion $newVersion
 #>
 
 # ============================================================================

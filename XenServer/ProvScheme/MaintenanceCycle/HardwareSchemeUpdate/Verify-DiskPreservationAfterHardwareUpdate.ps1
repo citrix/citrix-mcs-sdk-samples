@@ -82,13 +82,12 @@ Write-Host "  xe vm-disk-list uuid=$($vm.HostedMachineId)"
 # ============================================================================
 
 # Example: create a new version with updated CPU count
-New-ProvSchemeVersion `
+$versionResult = New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount 4
 
-# Use the newest version, which is the one just created
-$newVersion = (Get-ProvSchemeVersion -ProvisioningSchemeName $provisioningSchemeName |
-    Sort-Object Version -Descending | Select-Object -First 1).Version
+# Use the version this call created, not the newest one in the catalog
+$newVersion = $versionResult.ProvisioningSchemeVersionCreated
 Write-Host "New scheme version: $newVersion"
 
 # Target only the test VM. Do not use -AllVMs in a verification script.
@@ -104,7 +103,7 @@ $finalStates = "Completed", "Failed", "Cancelled", "Incomplete", "NotProcessed"
 Write-Host "`nWaiting for maintenance cycle to complete..."
 do {
     Start-Sleep -Seconds 30
-    $cycle = Get-ProvSchemeHardwareUpdate -MaintenanceCycleId $maintenanceCycleId
+    $cycle = Get-ProvVmHardwareUpdate -MaintenanceCycleId $maintenanceCycleId
     Write-Host "  Status: $($cycle.MaintenanceCycleStatus)"
 } while ($cycle.MaintenanceCycleStatus -notin $finalStates)
 

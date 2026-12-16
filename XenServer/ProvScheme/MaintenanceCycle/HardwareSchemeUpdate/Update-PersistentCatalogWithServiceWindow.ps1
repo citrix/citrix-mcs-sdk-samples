@@ -92,12 +92,16 @@ Write-Host "  Capture disks: xe vm-disk-list uuid=$($sampleVm.VMId)"
 # Step 3 - Create a new provisioning scheme version with updated hardware
 # ============================================================================
 
-New-ProvSchemeVersion `
+$versionResult = New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount $newCpuCount `
     -MemoryInMB $newMemoryMB
 
-# Verify the version was created (e.g. version 2)
+# Use the version this call created in every step below
+$newVersion = $versionResult.ProvisioningSchemeVersionCreated
+Write-Host "New scheme version: $newVersion"
+
+# Verify the version was created
 Get-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName |
     Select-Object ProvisioningSchemeName, Version, State |
@@ -114,7 +118,7 @@ Get-ProvSchemeVersion `
 $testVM = Get-BrokerMachine -DNSName "your-vm-name.domain.local"
 
 New-ProvVmHardwareUpdate @serviceWindowParams `
-    -ProvisioningSchemeVersion 2 `
+    -ProvisioningSchemeVersion $newVersion `
     -ADAccountSid $($testVM.SID)
 
 # Option 2: Canary rollout - apply to a small batch of VMs
@@ -127,7 +131,7 @@ foreach ($vmName in $vmList) {
     $vm = Get-BrokerMachine -DNSName "$vmName.domain.local"
     Write-Host "Applying to VM: $($vm.MachineName)  SID: $($vm.SID)"
     New-ProvVmHardwareUpdate @serviceWindowParams `
-        -ProvisioningSchemeVersion 2 `
+        -ProvisioningSchemeVersion $newVersion `
         -ADAccountSid $($vm.SID)
 }
 #>
@@ -140,7 +144,7 @@ foreach ($vmName in $vmList) {
 $serviceWindowParams.ScheduledStartTimeInUTC = [datetime]::UtcNow.Date.AddDays(7).AddHours(2)
 
 New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
-    -ProvisioningSchemeVersion 2
+    -ProvisioningSchemeVersion $newVersion
 #>
 
 # ============================================================================
