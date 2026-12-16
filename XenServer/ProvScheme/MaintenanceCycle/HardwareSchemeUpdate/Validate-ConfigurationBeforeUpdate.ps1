@@ -13,7 +13,7 @@
     The workflow is:
       1. Retrieve the current provisioning scheme and master image metadata.
       2. Build the updated specification with desired changes.
-      3. Run validation using Set-ProvScheme -Validate.
+      3. Run validation using Test-ProvSetProvScheme.
       4. Review any errors before proceeding with the update.
 
 .PREREQUISITES
@@ -61,15 +61,18 @@ Write-Host "  Memory MB: $($scheme.MemoryMB)"
 
 # Validate a CPU and memory change
 Write-Host "`nValidating CPU and memory update..."
-$validationResult = Set-ProvScheme -ProvisioningSchemeName $provisioningSchemeName `
-    -CpuCount 8 `
-    -MemoryMB 8192 `
-    -Validate
+# Test-ProvSetProvScheme checks the change without applying it. It always
+# returns at least one result; a clean run returns NoErrorFoundInTestProvSetProvScheme.
+$validationResult = Test-ProvSetProvScheme -ProvisioningSchemeName $provisioningSchemeName `
+    -VMCpuCount 8 `
+    -VMMemoryMB 8192 `
+    -ErrorAction Stop
+$errors = @($validationResult | Where-Object { $_.ErrorId -ne "NoErrorFoundInTestProvSetProvScheme" })
 
-if ($validationResult) {
+if ($errors.Count -gt 0) {
     Write-Host "Validation errors found:"
-    $validationResult | ForEach-Object {
-        Write-Host "  Error: $($_.ErrorToken)"
+    $errors | ForEach-Object {
+        Write-Host "  Error: $($_.ErrorId) - $($_.ErrorMessage)"
     }
     Write-Host "`nFix the issues above before proceeding with the hardware update."
 } else {
@@ -85,14 +88,15 @@ $machineProfilePath = "XDHyp:\HostingUnits\XenServerUnit\<profile-vm>.vm"
 
 <#
 Write-Host "`nValidating machine profile update..."
-$profileValidation = Set-ProvScheme -ProvisioningSchemeName $provisioningSchemeName `
+$profileValidation = Test-ProvSetProvScheme -ProvisioningSchemeName $provisioningSchemeName `
     -MachineProfile $machineProfilePath `
-    -Validate
+    -ErrorAction Stop
+$profileErrors = @($profileValidation | Where-Object { $_.ErrorId -ne "NoErrorFoundInTestProvSetProvScheme" })
 
-if ($profileValidation) {
+if ($profileErrors.Count -gt 0) {
     Write-Host "Validation errors found:"
-    $profileValidation | ForEach-Object {
-        Write-Host "  Error: $($_.ErrorToken)"
+    $profileErrors | ForEach-Object {
+        Write-Host "  Error: $($_.ErrorId) - $($_.ErrorMessage)"
     }
 } else {
     Write-Host "Machine profile validation passed."

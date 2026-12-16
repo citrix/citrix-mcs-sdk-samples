@@ -6,6 +6,9 @@
     This script demonstrates how to verify that disk VBDs (Virtual Block Devices),
     VDI UUIDs, and device ordering are preserved after a hardware update on XenServer.
 
+    WARNING: This script applies a real hardware update to ONE test VM, starting
+    immediately. That VM is destroyed and recreated. Use a VM that is not in use.
+
     XenServer recreates VMs during hardware updates, so it is important to confirm
     that:
       - The disk count remains the same (root, identity, WBC disks).
@@ -14,7 +17,7 @@
 
     The workflow is:
       1. Capture the disk inventory of the VM before the update.
-      2. Perform the hardware update.
+      2. Apply the hardware update to the test VM only.
       3. Capture the disk inventory of the new VM.
       4. Compare the two inventories.
 
@@ -48,7 +51,9 @@ Add-PSSnapin -Name "Citrix.Host.Admin.V2","Citrix.MachineCreation.Admin.V2","Cit
 # Configuration - update these values for your environment
 # ============================================================================
 $provisioningSchemeName = "MyXenServerCatalog"
-$vmName                 = "MyVM-001"
+$vmName                 = "MyVM-001"              # Test VM; it will be recreated
+
+$ErrorActionPreference = "Stop"
 
 # ============================================================================
 # Step 1 - Capture disk inventory before the update
@@ -56,6 +61,7 @@ $vmName                 = "MyVM-001"
 
 # Get the VM details from the broker
 $vm = Get-BrokerMachine -MachineName "*\$vmName"
+if (-not $vm) { throw "VM '$vmName' not found." }
 Write-Host "VM: $($vm.MachineName)"
 Write-Host "VM UUID: $($vm.HostedMachineId)"
 
@@ -72,7 +78,7 @@ Write-Host "`nBefore update - capture disk details using XenCenter or xe CLI:"
 Write-Host "  xe vm-disk-list uuid=$($vm.HostedMachineId)"
 
 # ============================================================================
-# Step 2 - Create a new provisioning scheme version and apply hardware update
+# Step 2 - Create a new scheme version and apply it to the test VM only
 # ============================================================================
 
 # Example: create a new version with updated CPU count
@@ -80,22 +86,27 @@ New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount 4
 
-# Verify the version was created
-Get-ProvSchemeVersion `
-    -ProvisioningSchemeName $provisioningSchemeName |
-    Select-Object ProvisioningSchemeName, Version, State |
-    Format-Table -AutoSize
+# Use the newest version, which is the one just created
+$newVersion = (Get-ProvSchemeVersion -ProvisioningSchemeName $provisioningSchemeName |
+    Sort-Object Version -Descending | Select-Object -First 1).Version
+Write-Host "New scheme version: $newVersion"
 
-New-ProvSchemeHardwareUpdate -AllVMs `
+# Target only the test VM. Do not use -AllVMs in a verification script.
+$maintenanceCycleId = New-ProvVmHardwareUpdate `
     -ProvisioningSchemeName $provisioningSchemeName `
+    -VMName $vmName `
     -StartsNow `
     -MaxDurationInMinutes 120 `
-    -ProvisioningSchemeVersion 2
+    -ProvisioningSchemeVersion $newVersion
 
-# Wait for the maintenance cycle to complete
-$maintenanceCycle = Get-ProvSchemeHardwareUpdate `
-    -ProvisioningSchemeName $provisioningSchemeName
-Write-Host "`nMaintenance cycle status: $($maintenanceCycle.Status)"
+# Wait for the maintenance cycle to reach a final state
+$finalStates = "Completed", "Failed", "Cancelled", "Incomplete", "NotProcessed"
+Write-Host "`nWaiting for maintenance cycle to complete..."
+do {
+    Start-Sleep -Seconds 30
+    $cycle = Get-ProvSchemeHardwareUpdate -MaintenanceCycleId $maintenanceCycleId
+    Write-Host "  Status: $($cycle.MaintenanceCycleStatus)"
+} while ($cycle.MaintenanceCycleStatus -notin $finalStates)
 
 # ============================================================================
 # Step 3 - Capture disk inventory after the update

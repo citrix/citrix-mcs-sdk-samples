@@ -95,7 +95,7 @@ Write-Host "  Capture disks: xe vm-disk-list uuid=$($sampleVm.VMId)"
 New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount $newCpuCount `
-    -MemoryMB $newMemoryMB
+    -MemoryInMB $newMemoryMB
 
 # Verify the version was created (e.g. version 2)
 Get-ProvSchemeVersion `
@@ -149,7 +149,7 @@ New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
 
 $maintenanceCycle = Get-ProvSchemeHardwareUpdate `
     -ProvisioningSchemeName $provisioningSchemeName
-Write-Host "`nMaintenance cycle status: $($maintenanceCycle.Status)"
+Write-Host "`nMaintenance cycle status: $($maintenanceCycle.MaintenanceCycleStatus)"
 
 # After completion, verify:
 Get-ProvMaintenanceCycleVM `

@@ -3,7 +3,7 @@
     Creates a Provisioning Scheme Version for Hardware Update on XenServer. Applicable for Citrix DaaS and on-prem.
 .DESCRIPTION
     Create-SchemeVersion creates a Provisioning Scheme Version with modified hardware properties.
-    Supports CpuCount, MemoryMB, MachineProfile, CustomProperties, NetworkMapping,
+    Supports CpuCount, MemoryInMB, MachineProfile, CustomProperties, NetworkMapping,
     WriteBackCacheDiskSize, and WriteBackCacheMemorySize.
 #>
 
@@ -39,11 +39,11 @@ New-ProvSchemeVersion `
   -CpuCount $CpuCount
 
 ###############################################################
-# Create Provisioning Scheme Version with MemoryMB modified
+# Create Provisioning Scheme Version with MemoryInMB modified
 ###############################################################
 New-ProvSchemeVersion `
   -ProvisioningSchemeName $provisioningSchemeName `
-  -MemoryMB $MemoryMB
+  -MemoryInMB $MemoryMB
 
 #####################################################################
 # Create Provisioning Scheme Version with MachineProfile modified

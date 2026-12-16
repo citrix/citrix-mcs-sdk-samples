@@ -86,7 +86,7 @@ Creates a new provisioning scheme version with modified hardware properties.
 
 **At least one of:**
 - `CpuCount`
-- `MemoryMB`
+- `MemoryInMB`
 - `MachineProfile`
 - `CustomProperties`
 - `NetworkMapping`
@@ -97,7 +97,7 @@ Creates a new provisioning scheme version with modified hardware properties.
 # Update CPU and memory
 New-ProvSchemeVersion -ProvisioningSchemeName $provisioningSchemeName `
   -CpuCount 8 `
-  -MemoryMB 8192
+  -MemoryInMB 8192
 
 # Update machine profile
 New-ProvSchemeVersion -ProvisioningSchemeName $provisioningSchemeName `

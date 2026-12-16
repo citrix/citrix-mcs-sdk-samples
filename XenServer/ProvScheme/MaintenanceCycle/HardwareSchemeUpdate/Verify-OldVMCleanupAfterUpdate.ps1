@@ -1,11 +1,14 @@
 <#
 .SYNOPSIS
-    Verify that old VMs are cleaned up after a XenServer hardware update.
+    Verify that the old VM is cleaned up after a XenServer hardware update.
 
 .DESCRIPTION
     This script demonstrates how to verify that XenServer properly cleans up
     the original VM after a hardware update and that the new VM retains the
     original machine identity.
+
+    WARNING: This script applies a real hardware update to ONE test VM, starting
+    immediately. That VM is destroyed and recreated. Use a VM that is not in use.
 
     During a hardware update on XenServer:
       - The original VM is destroyed.
@@ -15,10 +18,10 @@
       - The VM UUID changes (it is a different VM on the hypervisor).
 
     The workflow is:
-      1. Record VM UUIDs before the update.
-      2. Perform the hardware update.
-      3. Verify old VMs no longer exist on the hypervisor.
-      4. Verify new VMs have the original names and machine identities.
+      1. Record the test VM's UUID before the update.
+      2. Apply the hardware update to the test VM only.
+      3. Verify the old VM no longer exists on the hypervisor.
+      4. Verify the new VM has the original name and machine identity.
 
 .PREREQUISITES
     - The XenServer hosting connection must be configured and accessible.
@@ -52,21 +55,21 @@ Add-PSSnapin -Name "Citrix.Host.Admin.V2","Citrix.MachineCreation.Admin.V2","Cit
 # Configuration - update these values for your environment
 # ============================================================================
 $provisioningSchemeName = "MyXenServerCatalog"
+$vmName                 = "MyVM-001"              # Test VM; it will be recreated
+
+$ErrorActionPreference = "Stop"
 
 # ============================================================================
-# Step 1 - Record VM UUIDs before the update
+# Step 1 - Record the test VM's UUID before the update
 # ============================================================================
 
-$vmsBefore = Get-ProvVM -ProvisioningSchemeName $provisioningSchemeName
-$beforeSnapshot = @{}
-
-foreach ($vm in $vmsBefore) {
-    $beforeSnapshot[$vm.VMName] = $vm.VMId
-    Write-Host "Before: $($vm.VMName) → UUID: $($vm.VMId)"
-}
+$vmBefore = Get-ProvVM -ProvisioningSchemeName $provisioningSchemeName -VMName $vmName
+if (-not $vmBefore) { throw "VM '$vmName' not found in '$provisioningSchemeName'." }
+$oldUuid = $vmBefore.VMId
+Write-Host "Before: $vmName → UUID: $oldUuid"
 
 # ============================================================================
-# Step 2 - Create a new provisioning scheme version and apply hardware update
+# Step 2 - Create a new scheme version and apply it to the test VM only
 # ============================================================================
 
 # Create a new version with updated CPU count
@@ -74,71 +77,57 @@ New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount 4
 
-# Verify the version was created
-Get-ProvSchemeVersion `
-    -ProvisioningSchemeName $provisioningSchemeName |
-    Select-Object ProvisioningSchemeName, Version, State |
-    Format-Table -AutoSize
+# Use the newest version, which is the one just created
+$newVersion = (Get-ProvSchemeVersion -ProvisioningSchemeName $provisioningSchemeName |
+    Sort-Object Version -Descending | Select-Object -First 1).Version
+Write-Host "New scheme version: $newVersion"
 
-New-ProvSchemeHardwareUpdate -AllVMs `
+# Target only the test VM. Do not use -AllVMs in a verification script.
+$maintenanceCycleId = New-ProvVmHardwareUpdate `
     -ProvisioningSchemeName $provisioningSchemeName `
+    -VMName $vmName `
     -StartsNow `
     -MaxDurationInMinutes 120 `
-    -ProvisioningSchemeVersion 2
+    -ProvisioningSchemeVersion $newVersion
 
-# Wait for the maintenance cycle to complete
+# Wait for the maintenance cycle to reach a final state
+$finalStates = "Completed", "Failed", "Cancelled", "Incomplete", "NotProcessed"
 Write-Host "`nWaiting for maintenance cycle to complete..."
 do {
     Start-Sleep -Seconds 30
-    $cycle = Get-ProvSchemeHardwareUpdate -ProvisioningSchemeName $provisioningSchemeName
-    Write-Host "  Status: $($cycle.Status)"
-} while ($cycle.Status -eq "InProgress" -or $cycle.Status -eq "Pending")
+    $cycle = Get-ProvSchemeHardwareUpdate -MaintenanceCycleId $maintenanceCycleId
+    Write-Host "  Status: $($cycle.MaintenanceCycleStatus)"
+} while ($cycle.MaintenanceCycleStatus -notin $finalStates)
 
 # ============================================================================
-# Step 3 - Verify old VMs no longer exist
+# Step 3 - Verify the old VM no longer exists
 # ============================================================================
+
+# Check if the old UUID still exists on the hypervisor
+# Use xe CLI on the XenServer host:
+#   xe vm-list uuid=<old-uuid>
+# Expected result: empty (VM no longer exists)
 
 Write-Host "`nVerifying old VM cleanup..."
-foreach ($vmName in $beforeSnapshot.Keys) {
-    $oldUuid = $beforeSnapshot[$vmName]
+Write-Host "  $vmName - old UUID $oldUuid should no longer exist on hypervisor"
+Write-Host "    Verify: xe vm-list uuid=$oldUuid"
 
-    # Check if the old UUID still exists on the hypervisor
-    # Use xe CLI on the XenServer host:
-    #   xe vm-list uuid=<old-uuid>
-    # Expected result: empty (VM no longer exists)
+# ============================================================================
+# Step 4 - Verify the new VM has the original name and a new UUID
+# ============================================================================
 
-    Write-Host "  $vmName - old UUID $oldUuid should no longer exist on hypervisor"
-    Write-Host "    Verify: xe vm-list uuid=$oldUuid"
+Write-Host "`nVerifying new VM..."
+$vmAfter = Get-ProvVM -ProvisioningSchemeName $provisioningSchemeName -VMName $vmName
+
+Write-Host "  Final cycle status: $($cycle.MaintenanceCycleStatus)"
+Write-Host "  ${vmName}:"
+Write-Host "    Old UUID: $oldUuid"
+Write-Host "    New UUID: $($vmAfter.VMId)"
+Write-Host "    UUID changed: $($oldUuid -ne $vmAfter.VMId)"
+Write-Host "    SID preserved: $($vmBefore.ADAccountSid -eq $vmAfter.ADAccountSid)"
+
+if ($cycle.MaintenanceCycleStatus -ne "Completed") {
+    Write-Host "    WARNING: Maintenance cycle did not complete. Check Get-ProvMaintenanceCycleVM."
+} elseif ($oldUuid -eq $vmAfter.VMId) {
+    Write-Host "    WARNING: UUID did not change. VM may not have been updated."
 }
-
-# ============================================================================
-# Step 4 - Verify new VMs have original names and new UUIDs
-# ============================================================================
-
-Write-Host "`nVerifying new VMs..."
-$vmsAfter = Get-ProvVM -ProvisioningSchemeName $provisioningSchemeName
-
-foreach ($vm in $vmsAfter) {
-    $oldUuid = $beforeSnapshot[$vm.VMName]
-    $uuidChanged = $oldUuid -ne $vm.VMId
-    $namePreserved = $beforeSnapshot.ContainsKey($vm.VMName)
-
-    Write-Host "  $($vm.VMName):"
-    Write-Host "    Old UUID: $oldUuid"
-    Write-Host "    New UUID: $($vm.VMId)"
-    Write-Host "    UUID changed: $uuidChanged"
-    Write-Host "    Name preserved: $namePreserved"
-
-    if (-not $uuidChanged) {
-        Write-Host "    WARNING: UUID did not change. VM may not have been updated."
-    }
-}
-
-# ============================================================================
-# Summary
-# ============================================================================
-
-Write-Host "`nSummary:"
-Write-Host "  VMs before update: $($vmsBefore.Count)"
-Write-Host "  VMs after update: $($vmsAfter.Count)"
-Write-Host "  Expected: VM count unchanged, all UUIDs changed, all names preserved."

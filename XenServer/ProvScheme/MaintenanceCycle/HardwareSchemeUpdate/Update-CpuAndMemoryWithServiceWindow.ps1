@@ -85,7 +85,7 @@ Write-Host "  Machine Profile: $($currentScheme.MachineProfile)"
 New-ProvSchemeVersion `
     -ProvisioningSchemeName $provisioningSchemeName `
     -CpuCount $newCpuCount `
-    -MemoryMB $newMemoryMB
+    -MemoryInMB $newMemoryMB
 
 # Verify the version was created (e.g. version 2)
 Get-ProvSchemeVersion `
@@ -163,7 +163,7 @@ New-ProvSchemeHardwareUpdate -AllVMs @serviceWindowParams `
 # Get the maintenance cycle status
 $maintenanceCycle = Get-ProvSchemeHardwareUpdate `
     -ProvisioningSchemeName $provisioningSchemeName
-Write-Host "`nMaintenance cycle status: $($maintenanceCycle.Status)"
+Write-Host "`nMaintenance cycle status: $($maintenanceCycle.MaintenanceCycleStatus)"
 
 # Get per-VM status
 Get-ProvMaintenanceCycleVM `
