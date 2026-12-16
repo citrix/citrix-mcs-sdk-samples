@@ -107,6 +107,11 @@ do {
     Write-Host "  Status: $($cycle.MaintenanceCycleStatus)"
 } while ($cycle.MaintenanceCycleStatus -notin $finalStates)
 
+# Only compare when the update actually ran
+if ($cycle.MaintenanceCycleStatus -ne "Completed") {
+    throw "Maintenance cycle ended as '$($cycle.MaintenanceCycleStatus)'; the update did not run. Check Get-ProvMaintenanceCycleVM."
+}
+
 # ============================================================================
 # Step 3 - Capture disk inventory after the update
 # ============================================================================

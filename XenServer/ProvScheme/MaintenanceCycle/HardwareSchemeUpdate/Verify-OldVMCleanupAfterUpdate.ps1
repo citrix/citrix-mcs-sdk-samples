@@ -98,6 +98,11 @@ do {
     Write-Host "  Status: $($cycle.MaintenanceCycleStatus)"
 } while ($cycle.MaintenanceCycleStatus -notin $finalStates)
 
+# Only compare when the update actually ran
+if ($cycle.MaintenanceCycleStatus -ne "Completed") {
+    throw "Maintenance cycle ended as '$($cycle.MaintenanceCycleStatus)'; the update did not run. Check Get-ProvMaintenanceCycleVM."
+}
+
 # ============================================================================
 # Step 3 - Verify the old VM no longer exists
 # ============================================================================
@@ -125,8 +130,6 @@ Write-Host "    New UUID: $($vmAfter.VMId)"
 Write-Host "    UUID changed: $($oldUuid -ne $vmAfter.VMId)"
 Write-Host "    SID preserved: $($vmBefore.ADAccountSid -eq $vmAfter.ADAccountSid)"
 
-if ($cycle.MaintenanceCycleStatus -ne "Completed") {
-    Write-Host "    WARNING: Maintenance cycle did not complete. Check Get-ProvMaintenanceCycleVM."
-} elseif ($oldUuid -eq $vmAfter.VMId) {
+if ($oldUuid -eq $vmAfter.VMId) {
     Write-Host "    WARNING: UUID did not change. VM may not have been updated."
 }
