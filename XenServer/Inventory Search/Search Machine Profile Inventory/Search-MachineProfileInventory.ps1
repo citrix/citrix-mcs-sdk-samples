@@ -122,7 +122,9 @@ if ($CountOnly) {
 $token = $null
 $page  = 0
 do {
-    $result = Search-HypMachineProfileInventory @searchParams -MaxRecordCount $PageSize -ContinuationToken $token
+    # The cmdlet rejects a null/empty -ContinuationToken, so only supply it once page 1 hands one back.
+    if ($token) { $searchParams['ContinuationToken'] = $token }
+    $result = Search-HypMachineProfileInventory @searchParams -MaxRecordCount $PageSize
     $page++
     Write-Output "Page $page ($($result.Items.Count) of $($result.TotalItems) total):"
     $result.Items | Select-Object Name, ItemType, RelativePath
