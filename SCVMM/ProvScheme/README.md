@@ -20,6 +20,9 @@ A catalog can be created using `New-BrokerCatalog` command.
 2. `Get-BrokerCatalog` cmdlet can be used to retrieve information about a catalog.
 	- [Readme](../ProvScheme/Get%20ProvScheme/README.md###%20How%20to%20get%20Catalog%20Properties)
 
+3. `Get-ProvSchemeDetails` cmdlet can be used to retrieve the hardware configuration a provisioning scheme provisions with, such as CPU, memory, secure boot, vTPM, disks and networking.
+	- [Readme](../ProvScheme/Get%20ProvSchemeDetails/README.md)
+
 ## How to update Provisioning Scheme and Catalog
 1. `Publish-ProvMasterVMImage` can be used to update master image in a provisioning scheme.
 	- [Readme](../ProvScheme/Update%20ProvScheme/README.md##%20How%20to%20update%20the%20master%20image)
