@@ -27,11 +27,16 @@ $dataToBeStoredInDB = 30
 $sessionWarningTimeInMinutes = 45
 $SessionWarningLogOffTitle = "Confirming Maintenance Alert"
 $SessionWarningLogOffMessage = "Your workstation will soon be turned down for maintenance work, please save any data"
+# Get-ProvVm returns at most 250 VMs unless -MaxRecordCount is set. The largest value is used so that
+# the repair covers every VM in the catalog, as the cycle does.
+$maxRecordCount = [int]::MaxValue
 
 #####################
 # Repair the Identity
+# Repair-AcctIdentity sets a new AD machine password now, not when the cycle starts.
+# Run it close to the scheduled start, and cover exactly the VMs the cycle resets.
 #####################
-Get-ProvVm -ProvisioningSchemeName $provisioningSchemeName | Repair-AcctIdentity -Target IdentityInfo
+Get-ProvVm -ProvisioningSchemeName $provisioningSchemeName -MaxRecordCount $maxRecordCount | Repair-AcctIdentity -Target IdentityInfo
 
 ####################################################
 # Create Provisioning Maintenance Cycle for all vms

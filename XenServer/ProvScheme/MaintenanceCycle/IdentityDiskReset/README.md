@@ -6,7 +6,7 @@ Scripts for creating and querying Identity Disk Reset maintenance cycles on XenS
 
 Creates an Identity Disk Reset maintenance cycle for all VMs or a specific list.
 
-> **Important:** Before creating the maintenance cycle, repair the identity information using `Repair-AcctIdentity`.
+> **Important:** Before creating the maintenance cycle, repair the identity information using `Repair-AcctIdentity`. The repair sets a new AD machine password immediately, but the VMs keep the old one until the cycle resets their identity disk. Run the repair as close to the scheduled start as possible, and scope it to exactly the VMs the cycle resets.
 
 **Required parameters:**
 - `ProvisioningSchemeName`
@@ -23,7 +23,7 @@ Creates an Identity Disk Reset maintenance cycle for all VMs or a specific list.
 
 ```powershell
 # Repair identity first, scoped to the catalog being reset
-Get-ProvVm -ProvisioningSchemeName $provisioningSchemeName | Repair-AcctIdentity -Target IdentityInfo
+Get-ProvVm -ProvisioningSchemeName $provisioningSchemeName -MaxRecordCount ([int]::MaxValue) | Repair-AcctIdentity -Target IdentityInfo
 
 # For all VMs
 New-ProvMaintenanceCycle -AllVMs `
