@@ -8,27 +8,29 @@
     MCS catalog.
 
     Accepted values for -VtpmProvisionPolicy:
-      - Clone : Clone the vTPM content from the source (machine profile). All provisioned VMs share
-                the same vTPM content (for example, to carry over TPM-protected keys such as BitLocker).
       - Clean : Create a brand new (blank) vTPM device for each provisioned VM, so every machine gets
-                a unique vTPM.
+                a unique vTPM. This is the recommended value.
+      - Clone : Clone the vTPM content from the source (machine profile). WARNING: every provisioned
+                VM gets the same vTPM content, including the same TPM-protected keys and TPM identity.
+                Use Clone only when you understand and accept that sharing.
       - None  : The default. There is no need to pass it explicitly; omitting the parameter leaves the
                 policy unchanged. Pass None only if you want to reset an existing catalog back to the
                 default behavior.
 
     Requirements for setting a non-None policy on an existing catalog:
-      1. The hypervisor must support the vTPM provision policy (VMware).
+      1. The hypervisor must support the vTPM provision policy (VMware, vCenter 8.0 or later).
       2. The catalog must have a machine profile. If the existing catalog has no machine profile,
          supply one in the same call with -MachineProfile (this script does that when -MachineProfile
-         is provided). The policy only takes effect when that machine profile contains a vTPM.
+         is provided). That machine profile must contain a vTPM.
       3. The updated policy applies to NEW machines added after this operation, not to existing machines.
 
-    The vTPM provision policy only takes effect when the machine profile contains a vTPM.
+    Clean and Clone require a machine profile that contains a vTPM, and vCenter 8.0 or later. None
+    requires neither.
 
     The original version of this script is compatible with Citrix Virtual Apps and Desktops 7 2511.
 .INPUTS
     1. ProvisioningSchemeName: Name of the provisioning scheme to be updated.
-    2. VtpmProvisionPolicy: The new vTPM provision policy (Clone or Clean; or None to reset).
+    2. VtpmProvisionPolicy: The new vTPM provision policy (Clean or Clone; or None to reset).
     3. MachineProfile (optional): Path to a machine profile template. Required only if the existing
        catalog does not already have a machine profile.
 .OUTPUTS
@@ -45,7 +47,7 @@
     # Existing catalog that has no machine profile yet
     .\Set-ProvScheme-VtpmProvisionPolicy.ps1 `
         -ProvisioningSchemeName "MyCatalog" `
-        -VtpmProvisionPolicy "Clone" `
+        -VtpmProvisionPolicy "Clean" `
         -MachineProfile "XDHyp:\HostingUnits\MyHostingUnit\MyVM-Template.template"
 #>
 

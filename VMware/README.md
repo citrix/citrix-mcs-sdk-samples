@@ -90,6 +90,9 @@ The list below outlines the high-level CVAD operations for VMware that each sect
             * [Specialized Scenario - Using Write-Back Cache](./SampleAdminScenarios/Add%20Machine%20Catalog/README.md#5-specialized-scenario---using-Write-Back-Cache)
             * [Specialized Scenario - Using Data Disk](./SampleAdminScenarios/Add%20Machine%20Catalog/README.md#6-specialized-scenario---using-data-disk)
     * [Remove a Machine Catalog](./SampleAdminScenarios/Remove%20Machine%20Catalog/)
+    * [Secure Boot 2023 Certificate](./SampleAdminScenarios/Secure%20Boot%202023%20Certificate/)
+        * [Fix Boot Failure - Reset NVRAM](./SampleAdminScenarios/Secure%20Boot%202023%20Certificate/Fix%20Boot%20Failure%20-%20Reset%20NVRAM/)
+        * [Prevent Boot Failure - Deploy Certificate](./SampleAdminScenarios/Secure%20Boot%202023%20Certificate/Prevent%20Boot%20Failure%20-%20Deploy%20Certificate/)
     
 
 ## 4. Prerequisites

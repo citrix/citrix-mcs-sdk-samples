@@ -16,13 +16,16 @@ This was inconsistent and, for some workloads, incorrect. The `VtpmProvisionPoli
 | Value | Behavior |
 |-------|----------|
 | `None` | **The default**, used when the parameter is omitted. No explicit policy is applied; the legacy behavior is used. There is no need to pass `None` explicitly — simply leave the parameter out. |
-| `Clone` | The vTPM content is cloned from the source (machine profile). All provisioned VMs share the same vTPM content. Use this when machines must carry over TPM-protected secrets (for example, BitLocker keys). |
-| `Clean` | A brand new (blank) vTPM device is created for each provisioned VM, so every machine has a unique vTPM. Use this to avoid sharing the same vTPM content across machines. |
+| `Clean` | **Recommended.** A brand new (blank) vTPM device is created for each provisioned VM, so every machine has a unique vTPM. |
+| `Clone` | The vTPM content is cloned from the source (machine profile). All provisioned VMs share the same vTPM content, including the same TPM-protected keys (for example, BitLocker keys) and TPM identity. See the warning below before choosing it. |
+
+> **Warning:** With `Clone`, anyone with administrator rights on one VM in the catalog can use the TPM-protected keys and device identity that every other VM in the catalog shares. Use `Clone` only when you understand and accept that sharing. Use `Clean` in every other case.
 
 > **Notes:**
 > - This property is applicable only to MCS provisioning schemes.
 > - `None` is the default. You do not pass it explicitly; omitting `-VtpmProvisionPolicy` on `New-ProvScheme` creates the scheme with `None`, and omitting it on `Set-ProvScheme` leaves the current policy unchanged.
-> - The value does **not** take effect when the machine profile does not contain a vTPM. For that reason the create example provisions from a machine profile template (`-MachineProfile`).
+> - `Clean` and `Clone` require a machine profile that contains a vTPM. For that reason the create example provisions from a machine profile template (`-MachineProfile`).
+> - `Clean` and `Clone` also require vCenter 8.0 or later. `None` does not.
 > - When `Set-ProvScheme` is used to change the policy, the updated value applies to **new** machines added after the operation, not to existing machines.
 
 ## 2. How to use the vTPM Provision Policy
@@ -40,7 +43,7 @@ New-ProvScheme `
     -MachineProfile "XDHyp:\HostingUnits\MyHostingUnit\MyVM-Template.template" `
     -NetworkMapping @{"0"="XDHyp:\HostingUnits\MyHostingUnit\MyNetwork.network"} `
     -CleanOnBoot:$false `
-    -VtpmProvisionPolicy "Clone"
+    -VtpmProvisionPolicy "Clean"
 ```
 
 ### Update an existing Provisioning Scheme
@@ -54,11 +57,11 @@ Set-ProvScheme -ProvisioningSchemeName "MyMachineCatalog" -VtpmProvisionPolicy "
 Setting a non-`None` policy on an existing catalog has the following requirements:
 
 1. **Hypervisor support** — the catalog must be on a hypervisor that supports the vTPM provision policy (VMware).
-2. **Machine profile** — the catalog must have a machine profile. If the existing catalog has **no** machine profile, you must supply one in the same call (shown below). The policy only takes effect when that machine profile contains a vTPM.
+2. **Machine profile** — the catalog must have a machine profile. If the existing catalog has **no** machine profile, you must supply one in the same call (shown below). That machine profile must contain a vTPM.
 
    ```powershell
    Set-ProvScheme -ProvisioningSchemeName "MyMachineCatalog" `
-       -VtpmProvisionPolicy "Clone" `
+       -VtpmProvisionPolicy "Clean" `
        -MachineProfile "XDHyp:\HostingUnits\MyHostingUnit\MyVM-Template.template"
    ```
 3. **Scope of effect** — the updated policy applies to **new** machines added after the operation, not to machines that already exist in the catalog.
@@ -74,7 +77,7 @@ The `VtpmProvisionPolicy` parameter is also available on the following cmdlets. 
 Set-ProvVM -ProvisioningSchemeName "MyMachineCatalog" -VMName "MyMachineCatalog-VM-01" -VtpmProvisionPolicy "Clean"
 
 # Create a new configuration version of a scheme with the policy (experimental command)
-New-ProvSchemeVersion -ProvisioningSchemeName "MyMachineCatalog" -VtpmProvisionPolicy "Clone"
+New-ProvSchemeVersion -ProvisioningSchemeName "MyMachineCatalog" -VtpmProvisionPolicy "Clean"
 
 # Create a new configuration for a provisioned VM with the policy (experimental command)
 New-ProvVMConfiguration -ProvisioningSchemeName "MyMachineCatalog" -VMName "MyMachineCatalog-VM-01" -VtpmProvisionPolicy "Clean"
