@@ -27,9 +27,12 @@ The following parameters are required to enable Azure Arc
 The following parameters are required to setup Service Account with AzureArcResourceManagement capability
 - `tenantId`
 - `applicationId`
-- `applicationSecret`
-- `secretExpiryTime`
+- `applicationSecret`: the script prompts for it at run time with `Read-Host -AsSecureString`, only when a new service account has to be created. An existing service account for the same tenant is reused without a prompt. Do not write the secret into the script.
+- `secretExpiryTime`: the expiry date of the client secret, as a quoted `yyyy-MM-dd` string
+- `serviceAccountDisplayName`
 - `identityProviderType`
+
+> **Note:** If you previously saved a client secret in a copy of this script, treat it as exposed: create a new client secret for the Entra application, delete the old one, and confirm in the app registration that the old secret ID is gone.
 
 ```powershell
 $provisioningSchemeName = "demo-provScheme"
@@ -49,7 +52,8 @@ New-ProvScheme -ProvisioningSchemeName $provisioningSchemeName `
 	-AzureArcResourceGroup $azureArcResourceGroup `
 	-AzureArcRegion $azureArcRegion `
 	
-$serviceAccount = New-AcctServiceAccount -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
+$secureString = Read-Host "Enter the client secret of the Entra application $applicationId" -AsSecureString
+$serviceAccount = New-AcctServiceAccount -DisplayName $serviceAccountDisplayName -IdentityProviderType $identityProviderType -IdentityProviderIdentifier $tenantId -AccountId $applicationId -AccountSecret $secureString -SecretExpiryTime $secretExpiryTime -Capabilities "AzureArcResourceManagement"
 
 $identityPool = Get-AcctIdentityPool -IdentityPoolName $identityPoolName
 Set-AcctIdentityPool -IdentityPoolUid $identityPool.IdentityPoolUid -ServiceAccountUid $serviceAccount.ServiceAccountUid

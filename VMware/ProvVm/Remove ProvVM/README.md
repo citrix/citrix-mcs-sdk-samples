@@ -43,7 +43,7 @@ The script can be executed with parameters as shown in the example below:
     -Domain "MyDomain.local" `
     -UserName "MyUserName" `
     -Password "MyPassword" `
-    -PurgeDBOnly $True `
+    -PurgeDBOnly:$true `
     -AdminAddress "MyDDC.MyDomain.local"
 
 # Remove VMs with ForgetVM
@@ -53,7 +53,7 @@ The script can be executed with parameters as shown in the example below:
     -Domain "MyDomain.local" `
     -UserName "MyUserName" `
     -Password "MyPassword" `
-    -ForgetVM $True `
+    -ForgetVM:$true `
     -AdminAddress "MyDDC.MyDomain.local"
 ```
 
@@ -104,6 +104,8 @@ Removes one or more machines from its desktop group or catalog by using ```Remov
 **Step 3: Remove AcctADAccount(s)**
 
 Removes Active Directory (AD) computer accounts from an identity pool by using ```Remove-AcctADAccount```. The parameters for ```Remove-AcctADAccount``` are described below.
+
+The script changes only the AD accounts of the VMs that Step 1 actually removed. It reads their SIDs with ```Get-ProvVM``` before the VMs are removed, skips any VM that is still present afterwards, lists the accounts, and asks for confirmation. It never takes the list from the whole identity pool, because the pool also holds the accounts of machines that are still in service. With ```PurgeDBOnly``` or ```ForgetVM``` the VMs stay on the hypervisor, so their accounts are only removed from the identity pool (```RemovalOption None```) and are kept in Active Directory. ```Force``` is not used: an account that is still in use is rejected rather than deleted. The AD password is requested only when accounts are deleted from Active Directory.
 
     1. IdentityPoolName.
     The name of the identity pool from which accounts are to be removed.	

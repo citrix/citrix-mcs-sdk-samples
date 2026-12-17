@@ -10,17 +10,14 @@ The `Update-HighAvailabilityServer` script is designed to update high-availabili
 
     1. ConnectionName: The name of the hosting connection to update.
     
-    2. HypervisorAddress: The IP addresses of hypervisors.
-    
-    3. ZoneUid: The UID that corresponds to the Zone.
+    2. HypervisorAddress: The https:// addresses of the XenServer pool members.
 
 The script can be executed with parameters as shown in the example below:
 
 ```powershell
 .\Update-HighAvailabilityServer `
     -ConnectionName "MyConnection" `
-    -HypervisorAddress "http://88.88.88.88","http://88.88.88.89" `
-    -ZoneUid "00000000-0000-0000-0000-000000000000"
+    -HypervisorAddress "https://88.88.88.88","https://88.88.88.89"
 ```
 
 Administrators should tailor these parameters to fit their specific environment.
@@ -47,7 +44,7 @@ Update high-availability servers of a hosting connection by using ``Set-Item``. 
     Specifies path of the the hosting connections, e.g., "XDHyp:\Connections\MyConnection"
 
     2. HypervisorAddress.
-    Specifies the names of the scopes to add, e.g., @("http://88.88.88.88","http://88.88.88.89")
+    Specifies the https:// addresses of the XenServer pool members, e.g., @("https://88.88.88.88","https://88.88.88.89"). The script rejects any address that does not use https://, because the XenServer pool credentials would otherwise be sent unencrypted. Use https:// for the connection's other addresses too, because after a failover the connection keeps the scheme of the address it was using. The certificate of each pool member must be trusted by the Delivery Controller or Cloud Connector, or pinned with the `SSLThumbprint` parameter of `Set-Item`; otherwise `Set-Item` fails because the address cannot be contacted.
 
 
 
