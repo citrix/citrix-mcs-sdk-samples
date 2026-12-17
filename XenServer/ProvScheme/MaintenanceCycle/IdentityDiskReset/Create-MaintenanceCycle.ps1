@@ -33,6 +33,8 @@ $maxRecordCount = [int]::MaxValue
 
 #####################
 # Repair the Identity
+# Repair-AcctIdentity sets a new AD machine password now, not when the cycle starts.
+# Run it close to the scheduled start, and cover exactly the VMs the cycle resets.
 #####################
 Get-ProvVm -ProvisioningSchemeName $provisioningSchemeName -MaxRecordCount $maxRecordCount | Repair-AcctIdentity -Target IdentityInfo
 
